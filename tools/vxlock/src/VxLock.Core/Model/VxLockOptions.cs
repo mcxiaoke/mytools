@@ -2,8 +2,14 @@ namespace VxLock.Core.Model;
 
 public sealed class VxLockOptions
 {
-    /// <summary>锁定区域大小（字节），默认 8MB</summary>
-    public uint HeadSize { get; set; } = 8 * 1024 * 1024;
+    /// <summary>头部锁定区域大小（字节），默认 24MB (覆盖 VHDX + GPT + MSR + NTFS VBR)</summary>
+    public uint HeadSize { get; set; } = 24 * 1024 * 1024;
+
+    /// <summary>是否启用三锚点精准定向混淆 (Head + $MFT + BackupVbr)</summary>
+    public bool EnableTriAnchor { get; set; } = true;
+
+    /// <summary>混淆 $MFT 的大小（MB），默认 2 MB (覆盖 2048 个 MFT Records)</summary>
+    public int MftSizeMb { get; set; } = 2;
 
     /// <summary>加密算法</summary>
     public CipherAlgorithm CipherAlgo { get; set; } = CipherAlgorithm.Aes256Gcm;
@@ -42,4 +48,5 @@ public sealed class OperationResult
     public string? RecPath { get; set; }
     public string? Message { get; set; }
     public double ElapsedMilliseconds { get; set; }
+    public List<ObfuscationAnchor> Anchors { get; set; } = [];
 }
