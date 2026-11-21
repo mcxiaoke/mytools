@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/VxLock.Core/VxLock.Core.csproj" />
+    <Project Path="src/VxLock.Cli/VxLock.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/VxLock.Tests/VxLock.Tests.csproj" />
+  </Folder>
+</Solution>
