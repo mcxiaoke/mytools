@@ -99,7 +99,7 @@ public partial class MainViewModel : ObservableObject
     private bool _toolFileRecursive = true;
 
     [ObservableProperty]
-    private bool _toolFileKeepExtension = false;
+    private bool _toolFileKeepExtension = true;
 
     /// <summary>当前活动工作台：struct=混淆 secure=加密（由 Tab 切换设置，决定拖拽/外部投递目标）</summary>
     [ObservableProperty]
@@ -1387,15 +1387,45 @@ public partial class MainViewModel : ObservableObject
         var dlg = new OpenFolderDialog { Title = obfuscate ? "选择要混淆文件名的文件夹" : "选择要还原文件名的文件夹" };
         if (dlg.ShowDialog() != true || string.IsNullOrEmpty(dlg.FolderName)) return;
 
-        var result = obfuscate
-            ? FileNameObfuscator.ObfuscateDirectoryFiles(dlg.FolderName, recursive: ToolFileRecursive, keepExtension: ToolFileKeepExtension)
-            : FileNameObfuscator.RestoreDirectoryFiles(dlg.FolderName, recursive: ToolFileRecursive);
+        int renamedFiles = 0, skippedFiles = 0;
+        int renamedDirs = 0, skippedDirs = 0;
+        var failures = new List<string>();
+
+        if (obfuscate)
+        {
+            // 混淆：先改文件名，再改子目录名（文件名也包含目录名统一混淆）
+            var fileResult = FileNameObfuscator.ObfuscateDirectoryFiles(
+                dlg.FolderName, recursive: ToolFileRecursive, keepExtension: ToolFileKeepExtension);
+            renamedFiles = fileResult.Renamed;
+            skippedFiles = fileResult.Skipped;
+            failures.AddRange(fileResult.Failures);
+
+            var dirResult = DirectoryObfuscator.ObfuscateDirectory(dlg.FolderName, recursive: ToolFileRecursive);
+            renamedDirs = dirResult.Renamed;
+            skippedDirs = dirResult.Skipped;
+            failures.AddRange(dirResult.Failures);
+        }
+        else
+        {
+            // 还原：先还原文件名，再还原子目录名
+            var fileResult = FileNameObfuscator.RestoreDirectoryFiles(
+                dlg.FolderName, recursive: ToolFileRecursive);
+            renamedFiles = fileResult.Renamed;
+            skippedFiles = fileResult.Skipped;
+            failures.AddRange(fileResult.Failures);
+
+            var dirResult = DirectoryObfuscator.RestoreDirectory(dlg.FolderName, recursive: ToolFileRecursive);
+            renamedDirs = dirResult.Renamed;
+            skippedDirs = dirResult.Skipped;
+            failures.AddRange(dirResult.Failures);
+        }
 
         string verb = obfuscate ? "混淆" : "还原";
-        StatusMessage = result.Success
-            ? $"文件名{verb}完成：改名 {result.Renamed}，跳过 {result.Skipped}。"
-            : $"文件名{verb}：改名 {result.Renamed}，跳过 {result.Skipped}，失败 {result.Failures.Count} —— "
-              + string.Join("；", result.Failures.Take(3));
+        bool success = failures.Count == 0;
+        StatusMessage = success
+            ? $"文件名{verb}完成：改名文件 {renamedFiles}、目录 {renamedDirs}，跳过 {skippedFiles + skippedDirs}。"
+            : $"文件名{verb}：改名文件 {renamedFiles}、目录 {renamedDirs}，跳过 {skippedFiles + skippedDirs}，失败 {failures.Count} —— "
+              + string.Join("；", failures.Take(3));
     }
 
     [RelayCommand]

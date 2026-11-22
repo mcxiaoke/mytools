@@ -153,4 +153,43 @@ public class FileNameTests : IDisposable
         Assert.Throws<ArgumentException>(() => FileNameObfuscator.ObfuscateFileName(""));
         Assert.Throws<ArgumentException>(() => FileNameObfuscator.ObfuscateFileName("   "));
     }
+
+    [Fact]
+    public void ObfuscateDirectoryFilesAndSubdirectories_RoundTrips()
+    {
+        string root = Path.Combine(_testDir, "full_tree");
+        string sub1 = Path.Combine(root, "我的相册");
+        string sub2 = Path.Combine(sub1, "2026年");
+        Directory.CreateDirectory(sub2);
+
+        string f1 = Path.Combine(root, "根说明.txt");
+        string f2 = Path.Combine(sub1, "相册说明.txt");
+        string f3 = Path.Combine(sub2, "照片1.jpg");
+        File.WriteAllText(f1, "root");
+        File.WriteAllText(f2, "sub1");
+        File.WriteAllText(f3, "sub2");
+
+        // 混淆：先文件，后子目录
+        var fResult = FileNameObfuscator.ObfuscateDirectoryFiles(root, recursive: true, keepExtension: true);
+        var dResult = DirectoryObfuscator.ObfuscateDirectory(root, recursive: true);
+        Assert.True(fResult.Success);
+        Assert.True(dResult.Success);
+        Assert.Equal(3, fResult.Renamed);
+        Assert.Equal(2, dResult.Renamed);
+
+        // 还原：先文件，后子目录
+        var rfResult = FileNameObfuscator.RestoreDirectoryFiles(root, recursive: true);
+        var rdResult = DirectoryObfuscator.RestoreDirectory(root, recursive: true);
+        Assert.True(rfResult.Success);
+        Assert.True(rdResult.Success);
+        Assert.Equal(3, rfResult.Renamed);
+        Assert.Equal(2, rdResult.Renamed);
+
+        Assert.True(File.Exists(f1));
+        Assert.True(File.Exists(f2));
+        Assert.True(File.Exists(f3));
+        Assert.Equal("root", File.ReadAllText(f1));
+        Assert.Equal("sub1", File.ReadAllText(f2));
+        Assert.Equal("sub2", File.ReadAllText(f3));
+    }
 }

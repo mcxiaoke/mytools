@@ -227,14 +227,12 @@ internal static class Program
         Pump();
         Snap(win, "d_tools.png");
         var toolTexts = TextOf(win);
-        Check(toolTexts.Contains("目录名混淆"), "工具页应包含「目录名混淆」分组");
-        Check(toolTexts.Contains("文件名混淆"), "工具页应包含「文件名混淆」分组");
-        Check(toolTexts.Any(t => t.Contains("混淆目录名")), "工具页应有混淆目录名按钮");
-        Check(toolTexts.Any(t => t.Contains("还原目录名")), "工具页应有还原目录名按钮");
-        Check(toolTexts.Any(t => t.Contains("混淆文件夹")), "工具页应有混淆文件夹按钮");
-        Check(toolTexts.Any(t => t.Contains("还原文件夹")), "工具页应有还原文件夹按钮");
-        Check(toolTexts.Any(t => t.Contains("混淆文件") && !t.Contains("混淆文件夹")), "工具页应有混淆文件按钮");
-        Check(toolTexts.Any(t => t.Contains("还原文件") && !t.Contains("还原文件夹")), "工具页应有还原文件按钮");
+        Check(!toolTexts.Contains("目录名混淆"), "工具页不应再包含容易混淆的「目录名混淆」重复分组");
+        Check(toolTexts.Contains("混淆文件名"), "工具页应包含「混淆文件名」分组");
+        Check(toolTexts.Contains("还原文件名"), "工具页应包含「还原文件名」分组");
+        Check(toolTexts.Count(t => t == "选择文件夹") >= 2, "工具页两个分组中均应包含「选择文件夹」按钮");
+        Check(toolTexts.Count(t => t == "选择文件") >= 2, "工具页两个分组中均应包含「选择文件」按钮");
+        Check(vm.ToolFileKeepExtension, "文件名混淆应默认保留扩展名");
 
         // ---------- H. 关于页与恢复码分组 ----------
         tab.SelectedIndex = 4;
