@@ -126,11 +126,18 @@ def natural_sort_key(name: str) -> List[Any]:
     """
     文件名自然数字排序键生成器。
     例：'file1.txt', 'file2.txt', 'file10.txt' 会正确按 1, 2, 10 顺序排列。
+    对带圈数字(如①)、上标等非十进制字符安全降级为字符串比较，避免 int() 抛出 ValueError。
     """
-    return [
-        int(segment) if segment.isdigit() else segment.lower()
-        for segment in re.split(r'(\d+)', name)
-    ]
+    result = []
+    for segment in re.split(r'(\d+)', name):
+        if segment.isdecimal():
+            try:
+                result.append(int(segment))
+                continue
+            except ValueError:
+                pass
+        result.append(segment.lower())
+    return result
 
 
 def format_size(size_bytes: int) -> str:
